@@ -84,9 +84,7 @@
   var qs = new URLSearchParams(location.search);
   if (qs.get('office')) {
     var o = qs.get('office').replace(/[^a-zA-Z0-9\-_]/g, '').slice(0, 32);
-    if (o) { CONF.office = o; try { localStorage.setItem('pickle-office:office', o); } catch (e) {} }
-  } else {
-    try { var saved = localStorage.getItem('pickle-office:office'); if (saved) CONF.office = saved; } catch (e) {}
+    if (o) CONF.office = o;   // 주소에 있을 때만 적용 (기억하지 않음)
   }
   var TOPIC = 'pickleoffice-' + CONF.office;
 
