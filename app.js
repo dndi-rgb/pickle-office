@@ -417,7 +417,7 @@
         var online = p.online || (p.resident && !state.agents[p.key]);
         n.classList.toggle('offline', !online);
         n.classList.toggle('me', p.key === myKey());
-        n.querySelector('.bubble').textContent = p.online || !p.resident ? (STICON[p.st] || '·') : '·';
+        n.querySelector('.bubble').textContent = STICON[p.st] || '·';
         var pend = state.tasks.filter(function (t) { return t.to && t.to.k === p.key && t.st !== 'done'; }).length;
         var al = n.querySelector('.alert');
         al.hidden = !(pend > 0 && online);
@@ -900,6 +900,8 @@
   }
 
   function boot() {
+    var code = $('#officeCode');
+    if (code) code.textContent = CONF.office.split('-')[0];
     wire();
     Sync.start();
     if (me) {

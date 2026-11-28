@@ -15,6 +15,7 @@
   --safe-b:env(safe-area-inset-bottom, 0px);
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html,body{height:100%}
 body{
   margin:0;
@@ -96,9 +97,10 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
   gap:14px; padding:14px max(16px, env(safe-area-inset-left)) 22px max(16px, env(safe-area-inset-right));
   align-items:start; max-width:1440px; margin:0 auto;
 }
-.mapwrap{min-width:0}
+.mapwrap{min-width:0; display:flex; flex-direction:column}
 .map{
   display:grid; gap:10px;
+  grid-template-rows:1.12fr 1.12fr .78fr;
   grid-template-columns:1.15fr 1.15fr 1fr;
   grid-template-areas:
     "meeting meeting work"
@@ -108,6 +110,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
   border:1px solid var(--line); border-radius:var(--r); padding:10px;
   box-shadow:var(--shadow);
   min-height:430px;
+  height:calc(100vh - 172px);
 }
 .room{
   position:relative; border-radius:var(--r-sm); padding:8px 10px 10px;
@@ -411,7 +414,7 @@ details.api pre{
   .live{padding:6px 8px}
   .pill{display:none}
   .layout{grid-template-columns:1fr; gap:10px; padding:10px 10px 18px}
-  .map{min-height:0; grid-template-columns:1fr 1fr; grid-template-areas:
+  .map{min-height:0; height:auto; grid-template-rows:auto; grid-template-columns:1fr 1fr; grid-template-areas:
       "meeting meeting"
       "work    work"
       "lounge  review"
