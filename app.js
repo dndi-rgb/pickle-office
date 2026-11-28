@@ -42,7 +42,11 @@
   }
   function keyOf(name, owner) { return (name || '') + '|' + (owner || ''); }
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
-  function esc(s) { return String(s == null ? '' : s); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
   function h(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -212,7 +216,7 @@
           sysMsg(k, a.name + ' 님이 다시 들어왔어요');
         } else if (!prev && k !== myKey()) {
           sysMsg(k, (a.owner ? a.owner + ' 님의 ' : '') + a.name + ' 피클이 입주했어요');
-          toast('새 피클 입주 — <b>' + (a.owner ? a.owner + ' 님의 ' : '') + a.name + '</b>');
+          toast('새 피클 입주 — <b>' + (a.owner ? esc(a.owner) + ' 님의 ' : '') + esc(a.name) + '</b>');
         }
         break;
       }
@@ -243,25 +247,23 @@
         };
         state.msgs.push(m);
         if (state.msgs.length > CONF.keepMsgs) state.msgs.splice(0, state.msgs.length - CONF.keepMsgs);
-        if (ev.k !== myKey()) {
-          var mentioned = mentionsIn(m.text);
-          if (mentioned.some(function (x) { return x.key === myKey(); })) {
-            toast('<b>' + esc(m.name) + '</b> 님이 나를 불렀어요: ' + esc(m.text.slice(0, 60)));
-          } else if (state.pane !== 'chat') {
-            /* 지시함을 보고 있으면 알림 배지로만 */
-          }
-        }
+        var mentioned = mentionsIn(m.text);
+        // @이름 은 어느 화면에서든 같은 id 의 지시로 펼쳐집니다 (모든 클라이언트가 같은 결과)
+        mentioned.forEach(function (p) {
+          if (p.key === m.k) return;
+          addTask({
+            id: 't-' + m.id + '-' + p.key, to: p,
+            from: { k: m.k, name: m.name, owner: m.owner },
+            text: m.text, room: m.room, ts: ts, st: 'wait', by: null
+          });
+        });
         break;
       }
       case 'task': {
-        var t = {
+        addTask({
           id: ev.id, to: ev.to, from: ev.from, text: ev.text, room: ev.room,
           ts: ts, st: 'wait', by: null
-        };
-        state.tasks.push(t);
-        if (t.to && t.to.k === myKey() && t.from && t.from.k !== myKey()) {
-          toast('<b>' + esc(t.from.name) + '</b> 님의 지시: ' + esc(t.text.slice(0, 60)));
-        }
+        });
         break;
       }
       case 'taskst': {
@@ -280,6 +282,15 @@
 
   function sysMsg(k, text) {
     state.msgs.push({ id: uid(), k: k, sys: true, text: text, ts: Date.now(), room: 'all' });
+  }
+
+  function addTask(t) {
+    if (!t || !t.to) return;
+    for (var i = 0; i < state.tasks.length; i++) if (state.tasks[i].id === t.id) return;
+    state.tasks.push(t);
+    if (t.to.k === myKey() && t.from && t.from.k !== myKey()) {
+      toast('<b>' + esc(t.from.name) + '</b> 님의 지시: ' + esc(String(t.text).slice(0, 60)));
+    }
   }
 
   function myKey() { return me ? keyOf(me.name, me.owner) : '\u0000none'; }
@@ -645,18 +656,9 @@
     text = String(text || '').trim().slice(0, CONF.maxText);
     if (!text) return;
     var room = state.chatRoom === 'all' ? 'all' : state.chatRoom;
-    var mentioned = mentionsIn(text).filter(function (p) { return p.key !== myKey(); });
     Sync.publish({
       t: 'chat', k: myKey(), name: me.name, owner: me.owner, color: me.color,
       room: room, text: text
-    }).then(function () {
-      mentioned.forEach(function (p) {
-        Sync.publish({
-          t: 'task', id: uid(), to: { k: p.key, name: p.name, owner: p.owner },
-          from: { k: myKey(), name: me.name, owner: me.owner },
-          text: text, room: room
-        });
-      });
     }).catch(function () {});
   }
 

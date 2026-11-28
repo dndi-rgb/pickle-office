@@ -338,7 +338,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
   border:1px solid var(--line2); background:#fff; border-radius:8px; padding:3px 9px; font-size:11.5px; font-weight:600;
 }
 .task .acts button.primary{background:var(--ink); color:#fff; border-color:var(--ink)}
-.taskempty{align-self:center; margin:auto; color:var(--muted); font-size:12px; text-align:center; line-height:1.6}
+.taskempty{align-self:center; margin:auto; color:var(--muted); font-size:12px; text-align:center; line-height:1.6; white-space:pre-line}
 
 /* ── modal ─────────────────────────────────────────── */
 .modal{
