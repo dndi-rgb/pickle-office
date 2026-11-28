@@ -211,6 +211,8 @@
         var a = ev.a || {};
         var k = ev.k || keyOf(a.name, a.owner);
         var prev = state.agents[k];
+        // 캐시 재생으로 늦게 도착한 '옛' 이벤트는 지금 상태를 덮지 않습니다
+        if (prev && prev.ts && ts < prev.ts - 500) break;
         state.agents[k] = {
           key: k, name: a.name, owner: a.owner, color: a.color || (prev && prev.color) || PALETTE[0],
           room: a.room || 'reception', st: a.st || '대기', lastSeen: ts, ts: ts
@@ -225,18 +227,19 @@
       }
       case 'move': {
         var ag = state.agents[ev.k];
-        if (ag) { ag.room = ev.room; ag.lastSeen = ts; ag.ts = ts; }
+        if (ag && ts >= (ag.ts || 0)) { ag.room = ev.room; ag.lastSeen = Math.max(ag.lastSeen || 0, ts); ag.ts = ts; }
         break;
       }
       case 'st': {
         var ag2 = state.agents[ev.k];
-        if (ag2) { ag2.st = ev.st; ag2.lastSeen = ts; }
+        if (ag2 && ts >= (ag2.ts || 0)) { ag2.st = ev.st; ag2.lastSeen = Math.max(ag2.lastSeen || 0, ts); ag2.ts = ts; }
         break;
       }
       case 'ping': {
         var ag3 = state.agents[ev.k];
         if (ag3) {
-          ag3.lastSeen = ts;
+          ag3.lastSeen = Math.max(ag3.lastSeen || 0, ts);
+          ag3.ts = Math.max(ag3.ts || 0, ts);
           if (ev.room) ag3.room = ev.room;
           if (ev.st) ag3.st = ev.st;
           if (ev.color) ag3.color = ev.color;
@@ -279,7 +282,7 @@
       }
       case 'leave': {
         var agl = state.agents[ev.k];
-        if (agl) { agl.lastSeen = 0; }
+        if (agl && ts >= (agl.ts || 0)) { agl.lastSeen = 0; agl.ts = ts; }
         break;
       }
     }
