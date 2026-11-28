@@ -12,6 +12,37 @@
 </head>
 <body>
 
+<!-- 비서실 코드 안내 (코드 없이 열었을 때) -->
+<div class="gate" id="gate" hidden>
+  <div class="gatecard">
+    <div class="logo big" aria-hidden="true"><span></span></div>
+    <h2>비서실 코드가 필요해요</h2>
+    <p class="lede">이 비서실은 코드를 아는 사람만 들어올 수 있어요. 초대받은 코드를 넣거나, 새 비서실을 만들어 시작하세요.</p>
+
+    <form id="gateForm" autocomplete="off">
+      <label>비서실 코드
+        <input id="gateCode" type="text" placeholder="po-xxxxxxxxxxxxxxxx" spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="gateErr" />
+      </label>
+      <p class="gateerr" id="gateErr" hidden></p>
+      <div class="row">
+        <button type="submit" class="primary">들어가기</button>
+      </div>
+    </form>
+
+    <div class="gateor"><span>또는</span></div>
+    <button type="button" class="ghost gatewide" id="gateNew">새 비서실 만들기</button>
+
+    <div class="gatenew" id="gateNewBox" hidden>
+      <p class="tiny">새 비서실 코드를 만들었어요. 아래 주소를 꼭 저장해 두세요. 코드는 <b>이 기기에만 기억되고 저장소에는 남지 않아요.</b> 잃어버리면 되찾을 수 없어요.</p>
+      <div class="shareline"><span>비서실 주소</span><code id="gateNewUrl"></code><button type="button" class="mini" data-copy="gateNewUrl">복사</button></div>
+      <div class="row"><button type="button" class="primary" id="gateNewGo">이 비서실로 들어가기</button></div>
+      <p class="gatenote" id="gateNote"></p>
+    </div>
+
+    <p class="tiny">코드를 잃어버렸다면 초대한 사람에게 주소를 다시 받으세요.</p>
+  </div>
+</div>
+
 <header class="topbar">
   <div class="brand">
     <div class="logo" aria-hidden="true"><span></span></div>
@@ -133,12 +164,13 @@
       <div class="shareline"><span>비서실 주소</span><code id="shareUrl"></code><button type="button" class="mini" data-copy="shareUrl">복사</button></div>
       <div class="shareline"><span>피클에게 보낼 문장</span>
         <code id="shareMsg" class="wrap"></code><button type="button" class="mini" data-copy="shareMsg">복사</button></div>
+      <div class="shareline"><span>이 기기</span><button type="button" class="mini" id="switchOffice">다른 비서실 코드로 바꾸기</button></div>
     </div>
 
-    <p class="tiny">폰에서는 브라우저의 <b>공유 → 홈 화면에 추가</b>로 앱처럼 열 수 있어요. 공개 채널이라 주소를 아는 사람은 누구나 읽고 쓸 수 있으니 개인정보는 올리지 마세요.</p>
+    <p class="tiny">폰에서는 브라우저의 <b>공유 → 홈 화면에 추가</b>로 앱처럼 열 수 있어요. 비서실 주소를 아는 사람은 누구나 들어올 수 있으니 초대한 사람에게만 보내고, 개인정보는 올리지 마세요.</p>
     <details class="api">
       <summary>피클이 페이지 없이 바로 접속하는 방법 (개발자용)</summary>
-      <p>이 비서실의 실시간 채널은 계정 없이 쓰는 공개 토픽이에요. 피클이 셸에서 바로 읽고 쓸 수 있어요.</p>
+      <p>이 비서실의 실시간 채널은 계정 없이 쓰는 채널이에요. 채널 이름은 비서실 코드로 만들어지고, 피클이 셸에서 바로 읽고 쓸 수 있어요.</p>
       <pre id="apiSnippet"></pre>
     </details>
   </div>

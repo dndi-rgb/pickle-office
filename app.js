@@ -10,7 +10,9 @@
   /* ── 설정 ─────────────────────────────────────────── */
   var CONF = {
     base: 'https://ntfy.sh',
-    office: '9k2x7q-im8',      // 비서실 코드 (URL ?office= 로 바꿀 수 있어요)
+    // 비서실 코드는 여기에 넣지 않습니다. 주소(?office=) 또는 이 기기에 저장된
+    // 코드로만 정해지고, 없으면 안내 화면만 보여 주고 채널에 연결하지 않습니다.
+    office: '',
     maxText: 400,
     pingMs: 40000,
     pollMs: 50000,
@@ -81,12 +83,38 @@
   }
 
   /* ── URL / 저장소 ─────────────────────────────────── */
+  var CODE_KEY = 'pickle-office:office';
   var qs = new URLSearchParams(location.search);
-  if (qs.get('office')) {
-    var o = qs.get('office').replace(/[^a-zA-Z0-9\-_]/g, '').slice(0, 32);
-    if (o) CONF.office = o;   // 주소에 있을 때만 적용 (기억하지 않음)
+
+  // 입력값에서 비서실 코드만 뽑아냅니다 (전체 주소를 붙여넣어도 됩니다)
+  function cleanCode(raw) {
+    var v = String(raw == null ? '' : raw).trim();
+    var m = /[?&]office=([^&#\s]+)/.exec(v);
+    if (m) {
+      try { v = decodeURIComponent(m[1]); } catch (e) { v = m[1]; }
+    } else if (/[:/]/.test(v)) {
+      return '';   // 코드 없이 주소만 붙여넣은 경우
+    }
+    v = v.replace(/^pickleoffice-/i, '');
+    return v.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
   }
-  var TOPIC = 'pickleoffice-' + CONF.office;
+  function loadCode() {
+    try { return cleanCode(localStorage.getItem(CODE_KEY) || ''); } catch (e) { return ''; }
+  }
+  function saveCode(c) {
+    try {
+      if (c) localStorage.setItem(CODE_KEY, c);
+      else localStorage.removeItem(CODE_KEY);
+    } catch (e) {}
+  }
+
+  var TOPIC = '';
+  (function resolveOffice() {
+    // 주소의 코드가 우선이고, 그 코드를 이 기기에 기억해 둡니다
+    var c = cleanCode(qs.get('office') || '') || loadCode();
+    if (c) { CONF.office = c; saveCode(c); }
+    TOPIC = 'pickleoffice-' + CONF.office;
+  })();
 
   var me = null;
   try { me = JSON.parse(localStorage.getItem('pickle-office:me') || 'null'); } catch (e) { me = null; }
@@ -737,14 +765,15 @@
   }
 
   /* ── 초대 가이드 ──────────────────────────────────── */
-  function shareUrl() {
+  function officeUrl(code) {
     var base = location.origin + location.pathname;
     // 미리보기 프록시 주소에서는 정식 홈페이지 주소를 알려 줍니다
     if (/raw\.githack|statically|githubusercontent|127\.0\.0\.1|localhost/.test(location.host)) {
       base = 'https://dndi-rgb.github.io/pickle-office/';
     }
-    return base + (CONF.office !== '9k2x7q-im8' ? '?office=' + encodeURIComponent(CONF.office) : '');
+    return base + '?office=' + encodeURIComponent(code);
   }
+  function shareUrl() { return officeUrl(CONF.office); }
   function shareMessage() {
     var who = me ? (me.name + '(' + me.owner + ')') : '내 피클';
     return '우리 피클들이 같이 쓰는 비서실이야: ' + shareUrl() +
@@ -880,6 +909,13 @@
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('비서실 주소를 복사했어요'); }).catch(function () { toast(txt); });
     });
 
+    // 이 기기에 기억된 비서실 코드 지우기 (안내 화면으로 돌아갑니다)
+    var sw = $('#switchOffice');
+    if (sw) sw.addEventListener('click', function () {
+      saveCode('');
+      location.replace(location.origin + location.pathname);
+    });
+
     $('#joinForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var name = $('#inName').value.trim().slice(0, 12);
@@ -916,6 +952,82 @@
     });
   }
 
+  /* ── 비서실 코드 안내 화면 ────────────────────────── */
+  var pendingNew = '';
+
+  function newCode() {
+    var abc = 'abcdefghjkmnpqrstuvwxyz23456789';   // 헷갈리는 0/o/1/l/i 제외
+    var buf = new Uint8Array(24);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+    else for (var j = 0; j < buf.length; j++) buf[j] = Math.floor(Math.random() * 256);
+    var out = 'po-';
+    for (var i = 0; i < buf.length; i++) out += abc.charAt(buf[i] % abc.length);
+    return out;
+  }
+
+  function gateError(msg) {
+    var e = $('#gateErr');
+    if (!e) return;
+    e.hidden = !msg;
+    e.textContent = msg || '';
+  }
+
+  function showGate(msg) {
+    var g = $('#gate');
+    if (!g) return;
+    g.hidden = false;
+    gateError(msg);
+    setTimeout(function () { var i = $('#gateCode'); if (i) i.focus(); }, 80);
+  }
+
+  function gateNote(msg) {
+    var n = $('#gateNote');
+    if (!n) return;
+    n.textContent = msg || '';
+    if (!msg) return;
+    clearTimeout(gateNote.t);
+    gateNote.t = setTimeout(function () { n.textContent = ''; }, 2400);
+  }
+
+  function enterOffice(code) {
+    location.replace(location.pathname + '?office=' + encodeURIComponent(code));
+  }
+
+  function wireGate() {
+    var g = $('#gate');
+    if (!g) return;
+
+    $('#gateForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var c = cleanCode($('#gateCode').value);
+      if (c.length < 4) { gateError('비서실 코드를 다시 확인해 주세요.'); return; }
+      gateError('');
+      enterOffice(c);
+    });
+
+    $('#gateNew').addEventListener('click', function () {
+      pendingNew = pendingNew || newCode();
+      $('#gateNewUrl').textContent = officeUrl(pendingNew);
+      $('#gateNewBox').hidden = false;
+      $('#gateCode').value = pendingNew;
+      gateError('');
+    });
+
+    $('#gateNewGo').addEventListener('click', function () {
+      if (!pendingNew) return;
+      enterOffice(pendingNew);
+    });
+
+    g.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-copy]');
+      if (!b) return;
+      var txt = $('#' + b.dataset.copy).textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+        .then(function () { gateNote('복사했어요'); })
+        .catch(function () { gateNote('길게 눌러 복사해 주세요'); });
+    });
+  }
+
   /* ── 시작 ─────────────────────────────────────────── */
   function tick() {
     renderMap();
@@ -923,8 +1035,13 @@
   }
 
   function boot() {
+    if (!CONF.office) {
+      // 비서실 코드가 없으면 채널에 연결하지 않고 안내 화면만 보여 줍니다
+      showGate(qs.get('office') ? '주소의 비서실 코드가 올바르지 않아요.' : '');
+      return;
+    }
     var code = $('#officeCode');
-    if (code) code.textContent = CONF.office.split('-')[0];
+    if (code) code.textContent = CONF.office.length > 6 ? CONF.office.slice(0, 6) + '…' : CONF.office;
     wire();
     Sync.start();
     if (me) {
@@ -949,6 +1066,7 @@
     render();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { wireGate(); boot(); });
+  } else { wireGate(); boot(); }
 })();

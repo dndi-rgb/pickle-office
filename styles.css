@@ -395,6 +395,39 @@ details.api pre{
   overflow:auto; line-height:1.5; margin:8px 0;
 }
 
+/* ── 비서실 코드 안내 화면 ───────────────────────── */
+.gate{
+  position:fixed; inset:0; z-index:90; display:grid; place-items:center; padding:20px 16px calc(20px + var(--safe-b));
+  background:
+    radial-gradient(900px 420px at 20% -10%, #fff9ec 0%, rgba(255,249,236,0) 62%),
+    var(--paper);
+  overflow:auto;
+}
+.gatecard{
+  width:100%; max-width:400px; background:var(--card); border:1px solid var(--line);
+  border-radius:22px; padding:26px 22px 20px; box-shadow:var(--shadow); text-align:center;
+}
+.gatecard .logo.big{width:52px; height:52px; flex:0 0 52px; border-radius:16px; margin:0 auto 12px}
+.gatecard .logo.big span{width:20px; height:20px; border-top-width:6px; border-right-width:6px; border-top-right-radius:6px}
+.gatecard h2{margin:0 0 6px; font-size:19px; letter-spacing:-.02em}
+.gatecard .lede{text-align:center; margin:0 0 18px}
+.gatecard .sheet label,
+.gatecard label{display:block; text-align:left; font-size:12px; font-weight:700; color:var(--ink2); margin-bottom:12px}
+.gatecard input[type=text]{
+  display:block; width:100%; margin-top:6px; border:1px solid var(--line); background:#fbf8f1;
+  border-radius:11px; padding:11px 12px; font-size:14px; outline:none; text-align:center;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.02em;
+}
+.gatecard input[type=text]:focus{border-color:var(--line2); background:#fff}
+.gateerr{margin:-4px 0 10px; font-size:11.5px; color:#c0392b; text-align:left}
+.gateor{display:flex; align-items:center; gap:10px; margin:16px 0 12px; color:var(--muted); font-size:11px}
+.gateor::before,.gateor::after{content:""; flex:1; height:1px; background:var(--line)}
+.ghost.gatewide{width:100%; padding:11px 14px; border-radius:12px; justify-content:center}
+.gatenew{margin-top:14px; padding-top:14px; border-top:1px solid var(--line); text-align:left}
+.gatenew .tiny{margin:0 0 8px}
+.gatenew .row{margin-top:10px}
+.gatenote{margin:8px 0 0; font-size:11px; color:#1e7a4a; min-height:14px}
+
 /* ── toasts ────────────────────────────────────────── */
 .toasts{position:fixed; z-index:200; left:50%; transform:translateX(-50%); bottom:calc(18px + var(--safe-b)); display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; width:min(420px, calc(100% - 24px))}
 .toast{
