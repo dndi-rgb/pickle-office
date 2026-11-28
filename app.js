@@ -68,7 +68,9 @@
     var d = new Date(ts);
     return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
   }
+  var notifyOff = true; // 첫 재생(캐시 복원) 중에는 알림을 띄우지 않습니다
   function toast(html) {
+    if (notifyOff) return;
     var t = h('div', 'toast');
     t.innerHTML = html;
     $('#toasts').appendChild(t);
@@ -135,7 +137,7 @@
     }
 
     function poll() {
-      fetch(url('/json?poll=1&since=all'), { cache: 'no-store' })
+      return fetch(url('/json?poll=1&since=all'), { cache: 'no-store' })
         .then(function (r) { return r.text(); })
         .then(parseNdjson)
         .catch(function () {});
@@ -185,7 +187,7 @@
     }
 
     function start() {
-      poll();
+      poll().then(function () { notifyOff = false; });
       connect();
       clearInterval(pollTimer);
       pollTimer = setInterval(pollRecent, CONF.pollMs);
@@ -252,7 +254,8 @@
         mentioned.forEach(function (p) {
           if (p.key === m.k) return;
           addTask({
-            id: 't-' + m.id + '-' + p.key, to: p,
+            id: 't-' + m.id + '-' + p.key,
+            to: { k: p.key, name: p.name, owner: p.owner },
             from: { k: m.k, name: m.name, owner: m.owner },
             text: m.text, room: m.room, ts: ts, st: 'wait', by: null
           });
@@ -281,11 +284,18 @@
   }
 
   function sysMsg(k, text) {
+    if (notifyOff) return;
     state.msgs.push({ id: uid(), k: k, sys: true, text: text, ts: Date.now(), room: 'all' });
   }
 
   function addTask(t) {
     if (!t || !t.to) return;
+    // to/from 은 항상 {k,name,owner} 로 맞춥니다
+    ['to', 'from'].forEach(function (side) {
+      var p = t[side];
+      if (p && !p.k && p.key) { p.k = p.key; }
+      if (p) { p.k = p.k || ''; p.name = p.name || ''; p.owner = p.owner || ''; }
+    });
     for (var i = 0; i < state.tasks.length; i++) if (state.tasks[i].id === t.id) return;
     state.tasks.push(t);
     if (t.to.k === myKey() && t.from && t.from.k !== myKey()) {
