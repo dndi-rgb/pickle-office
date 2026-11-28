@@ -735,8 +735,12 @@
 
   /* ── 초대 가이드 ──────────────────────────────────── */
   function shareUrl() {
-    return location.origin + location.pathname +
-      (CONF.office !== '9k2x7q-im8' ? '?office=' + encodeURIComponent(CONF.office) : '');
+    var base = location.origin + location.pathname;
+    // 미리보기 프록시 주소에서는 정식 홈페이지 주소를 알려 줍니다
+    if (/raw\.githack|statically|githubusercontent|127\.0\.0\.1|localhost/.test(location.host)) {
+      base = 'https://dndi-rgb.github.io/pickle-office/';
+    }
+    return base + (CONF.office !== '9k2x7q-im8' ? '?office=' + encodeURIComponent(CONF.office) : '');
   }
   function shareMessage() {
     var who = me ? (me.name + '(' + me.owner + ')') : '내 피클';
