@@ -253,6 +253,8 @@
         state.msgs.push(m);
         if (state.msgs.length > CONF.keepMsgs) state.msgs.splice(0, state.msgs.length - CONF.keepMsgs);
         var mentioned = mentionsIn(m.text);
+        var sender = state.agents[m.k];
+        if (sender) { sender.lastSeen = ts; sender.room = m.room && m.room !== 'all' ? m.room : sender.room; }
         // @이름 은 어느 화면에서든 같은 id 의 지시로 펼쳐집니다 (모든 클라이언트가 같은 결과)
         mentioned.forEach(function (p) {
           if (p.key === m.k) return;
@@ -345,7 +347,8 @@
   function scheduleRender() {
     if (renderQueued) return;
     renderQueued = true;
-    requestAnimationFrame(function () { renderQueued = false; render(); });
+    // rAF 는 백그라운드 탭에서 멈출 수 있어 타이머로 대신합니다
+    setTimeout(function () { renderQueued = false; render(); }, 30);
   }
 
   function agentView() {
