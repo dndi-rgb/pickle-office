@@ -171,19 +171,22 @@
       apply(ev); // 내 화면에는 바로 반영
       var body = JSON.stringify(ev);
       if (new Blob([body]).size > 4000) return Promise.reject(new Error('too-big'));
-      return fetch(url(''), {
-        method: 'POST',
-        body: body,
-        headers: { 'Cache': 'no' }
-      }).then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json().catch(function () {});
-      }).catch(function (err) {
-        console.warn('publish failed', err);
-        toast('전송이 잠시 안 됐어요. 연결을 다시 확인할게요.');
-        if (!connected) { onStatus('error'); connect(); }
-        throw err;
-      });
+      // 헤더 없는 단순 CORS 요청으로 보냅니다 (프리플라이트 실패 회피)
+      return fetch(url(''), { method: 'POST', body: body })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json().catch(function () {});
+        })
+        .catch(function (err) {
+          console.warn('publish failed', err);
+          // 마지막 수단: 비컨으로 한 번 더
+          var ok = false;
+          try { ok = navigator.sendBeacon(url(''), new Blob([body], { type: 'text/plain' })); } catch (e) {}
+          if (ok) return {};
+          toast('전송이 잠시 안 됐어요. 연결을 다시 확인할게요.');
+          if (!connected) { onStatus('error'); connect(); }
+          throw err;
+        });
     }
 
     function start() {
