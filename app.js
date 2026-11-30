@@ -34,7 +34,13 @@
   var STICON = { '대기': '☕', '작업중': '💻', '회의중': '💬' };
 
   // 늘 비서실에 있는 기본 입주 피클 (온라인 클라이언트가 없을 때도 보입니다)
-  var RESIDENTS = [{ name: '까미', owner: '임', color: '#e8463f', room: 'reception', st: '대기' }];
+  var RESIDENTS = [
+    { name: '까미', owner: '임', color: '#e8463f', room: 'reception', st: '대기' },
+    // 엑사원은 비서실 밖(Cloudflare Worker)에서 도는 AI — 멘션하면 답장을 올립니다
+    { name: '엑사원', owner: '임', color: '#a50034', room: 'work', st: '대기' }
+  ];
+  // 엑사원 중계 Worker (키는 Worker 쪽 비밀값에만 있고 이 페이지에는 없습니다)
+  var EXAONE = { url: 'https://pickle-office-exaone.goldikm.workers.dev', name: '엑사원' };
 
   /* ── 작은 도구들 ──────────────────────────────────── */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -294,6 +300,17 @@
             text: m.text, room: m.room, ts: ts, st: 'wait', by: null
           });
         });
+        // 엑사원 답장이 오면 그 지시는 자동으로 완료 처리
+        if (ev.re && ev.name === EXAONE.name) {
+          var ek = keyOf(EXAONE.name, '임');
+          for (var ti = 0; ti < state.tasks.length; ti++) {
+            if (state.tasks[ti].id === 't-' + ev.re + '-' + ek && state.tasks[ti].st !== 'done') {
+              state.tasks[ti].st = 'done'; state.tasks[ti].by = 'exaone';
+            }
+          }
+        }
+        // @엑사원 멘션이면 Worker 에 답장을 부탁합니다 (cron 안전망이 따로 돌고 있음)
+        if (m.name !== EXAONE.name && asksExaone(m.text) && Date.now() - ts < 120000) askExaoneRemote(m);
         break;
       }
       case 'task': {
@@ -369,6 +386,28 @@
       if (p && !seen[p.key]) { seen[p.key] = 1; out.push(p); }
     }
     return out;
+  }
+
+  /* ── 엑사원 (Worker 가 답하고, 이 화면이 바로 올립니다) ── */
+  function asksExaone(text) {
+    return /@\s*(엑사원|exaone)/i.test(text) || /엑사원[아님]/.test(text);
+  }
+  function askExaoneRemote(m) {
+    var body = JSON.stringify({
+      code: CONF.office, id: m.id, text: m.text, room: m.room,
+      from: { name: m.name, owner: m.owner }
+    });
+    fetch(EXAONE.url + '/ask', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body,
+      keepalive: true
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.text) return;
+      // 같은 id 로 올려서 Worker 쪽 게시와 겹쳐도 한 번만 보입니다
+      Sync.publish({
+        t: 'chat', k: keyOf(EXAONE.name, '임'), name: EXAONE.name, owner: '임', color: '#a50034',
+        room: m.room || 'all', text: j.text, i: 'ex:' + m.id, src: 'exaone', re: m.id
+      }).catch(function () {});
+    }).catch(function () {});
   }
 
   /* ── 그리기 ───────────────────────────────────────── */
