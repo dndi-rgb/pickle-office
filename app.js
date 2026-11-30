@@ -200,6 +200,8 @@
     function publish(ev) {
       ev.i = ev.i || uid();
       ev.ts = ev.ts || Date.now();
+      // 이미 받은 이벤트(다른 경로로 먼저 도착)는 두 번 그리지 않습니다
+      if (state.seen[ev.i]) return Promise.resolve({});
       apply(ev); // 내 화면에는 바로 반영
       var body = JSON.stringify(ev);
       if (new Blob([body]).size > 4000) return Promise.reject(new Error('too-big'));
