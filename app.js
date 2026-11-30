@@ -404,7 +404,9 @@
       keepalive: true
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok || !j.text) return;
-      // 같은 id 로 올려서 Worker 쪽 게시와 겹쳐도 한 번만 보입니다
+      // Worker 가 이미 채널에 올렸으면 여기서 또 올리지 않습니다(중계기로 두 번 가지 않도록).
+      // Worker 쪽 게시가 실패(429 등)했을 때만 이 화면이 대신 올립니다.
+      if (j.pub === 'ok') return;
       Sync.publish({
         t: 'chat', k: keyOf(EXAONE.name, '임'), name: EXAONE.name, owner: '임', color: '#a50034',
         room: m.room || 'all', text: j.text, i: 'ex:' + m.id, src: 'exaone', re: m.id
